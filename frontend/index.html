@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV Analyzer AI — Career Intelligence Platform</title>
+  <meta name="description" content="AI-powered CV analysis using NLP and machine learning. Get match scores, keyword gaps, and actionable career advice instantly." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- ===================== HEADER ===================== -->
+    <header class="header">
+      <div class="header-badge">
+        <span class="dot"></span>
+        AI-Powered · NLP + TF-IDF · spaCy + scikit-learn
+      </div>
+      <h1>CV Analyzer AI</h1>
+      <p>Paste your CV and a job description to get an AI-powered match score, skill gaps, and personalised career advice.</p>
+    </header>
+
+    <!-- ===================== HOW IT WORKS (educational) ===================== -->
+    <div class="tech-panel">
+      <h3>🎓 How it works — under the hood</h3>
+      <div class="tech-grid">
+        <div class="tech-item">
+          <div class="tech-name">1. NLP — spaCy</div>
+          <div class="tech-desc">Tokenizes your CV, tags parts of speech, extracts named entities (companies, dates), and matches skills against a curated vocabulary.</div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-name">2. TF-IDF Vectorization</div>
+          <div class="tech-desc">Converts both texts into numerical vectors where each dimension = a word's "importance" (frequent in doc but rare in general = important).</div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-name">3. Cosine Similarity</div>
+          <div class="tech-desc">Measures the angle between the two TF-IDF vectors. The closer the angle to 0°, the higher the similarity score (0–100%).</div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-name">4. Feedback Loop</div>
+          <div class="tech-desc">Your thumbs up/down ratings are saved as labeled data — the foundation for training a real ML classifier in future iterations.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== ERROR BANNER ===================== -->
+    <div id="error-banner" class="error-banner" role="alert"></div>
+
+    <!-- ===================== INPUT SECTION ===================== -->
+    <div class="input-section">
+
+      <!-- CV Input Card -->
+      <div class="card" id="cv-card">
+        <div class="card-header">
+          <div class="card-icon blue">📄</div>
+          <div>
+            <h2>Your CV / Resume</h2>
+            <p>Paste text or upload a PDF</p>
+          </div>
+        </div>
+
+        <!-- PDF Upload Area -->
+        <div class="upload-area" id="upload-area" role="button" tabindex="0" aria-label="Upload CV as PDF">
+          <div class="upload-icon">📎</div>
+          <p><span id="upload-label">Click to upload</span> or drag & drop a PDF</p>
+          <p style="font-size: 0.72rem; margin-top: 4px; color: var(--text-muted);" id="file-name-label">PDF files only</p>
+        </div>
+        <input type="file" id="cv-file-input" accept=".pdf" aria-label="CV PDF file input" />
+
+        <div class="divider-or">OR paste text below</div>
+
+        <textarea
+          id="cv-text"
+          placeholder="Paste your CV text here...
+
+Example:
+John Smith | john@email.com | London, UK
+
+EXPERIENCE
+Software Engineer — Acme Corp (2021–2024)
+• Developed Python REST APIs serving 1M+ requests/day
+• Led a team of 4 engineers to deliver a machine learning pipeline
+• Reduced deployment time by 60% using Docker and CI/CD
+
+SKILLS
+Python, JavaScript, React, PostgreSQL, AWS, Docker, Git
+
+EDUCATION
+BSc Computer Science — University of London (2021)"
+          aria-label="CV text input"
+        ></textarea>
+      </div>
+
+      <!-- Job Description Card -->
+      <div class="card" id="jd-card">
+        <div class="card-header">
+          <div class="card-icon purple">💼</div>
+          <div>
+            <h2>Job Description</h2>
+            <p>Paste a JD or pick a sample</p>
+          </div>
+        </div>
+
+        <!-- Sample job pills -->
+        <div class="sample-jobs-row" id="sample-jobs-container" aria-label="Sample job descriptions">
+          <span class="sample-pill" style="opacity:0.5; cursor:default;">Loading samples…</span>
+        </div>
+
+        <textarea
+          id="jd-text"
+          style="margin-top: 14px;"
+          placeholder="Paste the job description here...
+
+Example:
+We are looking for a Software Engineer with:
+• 3+ years of Python experience
+• Knowledge of REST API design
+• Experience with AWS and Docker
+• Familiarity with machine learning pipelines
+• Strong communication skills
+..."
+          aria-label="Job description text input"
+        ></textarea>
+      </div>
+
+    </div><!-- /input-section -->
+
+    <!-- ===================== ANALYZE BUTTON ===================== -->
+    <button class="btn-analyze" id="btn-analyze" aria-label="Analyze CV">
+      <div class="btn-spinner" aria-hidden="true"></div>
+      <span class="btn-text">✨ Analyze My CV</span>
+    </button>
+
+    <!-- ===================== RESULTS SECTION ===================== -->
+    <section id="results-section" aria-live="polite" aria-label="Analysis results">
+
+      <!-- Score Card -->
+      <div class="score-card" id="score-card" style="margin-top: 36px;">
+        <div class="score-ring-container" aria-label="Match score ring">
+          <svg class="score-ring" viewBox="0 0 130 130" aria-hidden="true">
+            <circle class="score-ring-bg" cx="65" cy="65" r="55" />
+            <circle class="score-ring-fill" id="score-ring-fill" cx="65" cy="65" r="55" />
+          </svg>
+          <div class="score-number">
+            <span class="num" id="score-num">0</span>
+            <span class="pct">% match</span>
+          </div>
+        </div>
+
+        <div class="score-info">
+          <h2 id="score-job-title">Analysis Complete</h2>
+          <p id="score-interpretation">—</p>
+          <div class="score-meta">
+            <div class="score-meta-item">
+              <span>Algorithm:</span>
+              <span class="val" id="meta-algorithm">TF-IDF Cosine Sim</span>
+            </div>
+            <div class="score-meta-item">
+              <span>CV Terms:</span>
+              <span class="val" id="meta-cv-terms">—</span>
+            </div>
+            <div class="score-meta-item">
+              <span>JD Terms:</span>
+              <span class="val" id="meta-jd-terms">—</span>
+            </div>
+            <div class="score-meta-item">
+              <span>Shared:</span>
+              <span class="val" id="meta-shared">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results Grid -->
+      <div class="results-grid">
+
+        <!-- Matched Keywords -->
+        <div class="result-card" id="card-matched">
+          <div class="result-card-header">
+            <div class="result-card-icon" style="background:rgba(104,211,145,0.12)">✅</div>
+            <div>
+              <h3>Matched Keywords</h3>
+              <p style="font-size:0.75rem;color:var(--text-muted)">Found in both CV and JD</p>
+            </div>
+            <span class="count" id="count-matched">0</span>
+          </div>
+          <div class="tag-cloud" id="tags-matched">
+            <span class="empty-tags">Analysing…</span>
+          </div>
+        </div>
+
+        <!-- Missing Keywords -->
+        <div class="result-card" id="card-missing">
+          <div class="result-card-header">
+            <div class="result-card-icon" style="background:rgba(252,129,129,0.12)">❌</div>
+            <div>
+              <h3>Keyword Gaps</h3>
+              <p style="font-size:0.75rem;color:var(--text-muted)">In JD but missing from your CV</p>
+            </div>
+            <span class="count" id="count-missing">0</span>
+          </div>
+          <div class="tag-cloud" id="tags-missing">
+            <span class="empty-tags">Analysing…</span>
+          </div>
+        </div>
+
+        <!-- Technical Skills -->
+        <div class="result-card" id="card-skills">
+          <div class="result-card-header">
+            <div class="result-card-icon" style="background:rgba(99,179,237,0.12)">🛠️</div>
+            <div>
+              <h3>Technical Skills</h3>
+              <p style="font-size:0.75rem;color:var(--text-muted)">Detected in your CV</p>
+            </div>
+            <span class="count" id="count-skills">0</span>
+          </div>
+          <div class="tag-cloud" id="tags-skills">
+            <span class="empty-tags">Analysing…</span>
+          </div>
+        </div>
+
+        <!-- Soft Skills -->
+        <div class="result-card" id="card-soft">
+          <div class="result-card-header">
+            <div class="result-card-icon" style="background:rgba(183,148,244,0.12)">🤝</div>
+            <div>
+              <h3>Soft Skills</h3>
+              <p style="font-size:0.75rem;color:var(--text-muted)">Detected in your CV</p>
+            </div>
+            <span class="count" id="count-soft">0</span>
+          </div>
+          <div class="tag-cloud" id="tags-soft">
+            <span class="empty-tags">Analysing…</span>
+          </div>
+        </div>
+
+        <!-- Action Verbs -->
+        <div class="result-card">
+          <div class="result-card-header">
+            <div class="result-card-icon" style="background:rgba(246,173,85,0.12)">⚡</div>
+            <div>
+              <h3>Action Verbs</h3>
+              <p style="font-size:0.75rem;color:var(--text-muted)">Impact language found</p>
+            </div>
+            <span class="count" id="count-verbs">0</span>
+          </div>
+          <div class="tag-cloud" id="tags-verbs">
+            <span class="empty-tags">Analysing…</span>
+          </div>
+        </div>
+
+        <!-- Named Entities -->
+        <div class="result-card">
+          <div class="result-card-header">
+            <div class="result-card-icon" style="background:rgba(118,228,247,0.12)">🏷️</div>
+            <div>
+              <h3>Named Entities</h3>
+              <p style="font-size:0.75rem;color:var(--text-muted)">Extracted by spaCy NLP</p>
+            </div>
+          </div>
+          <div id="entities-container">
+            <span class="empty-tags">Analysing…</span>
+          </div>
+        </div>
+
+        <!-- CV Statistics -->
+        <div class="result-card" style="grid-column: 1 / -1;">
+          <div class="result-card-header">
+            <div class="result-card-icon" style="background:rgba(102,126,234,0.12)">📊</div>
+            <div>
+              <h3>CV Statistics</h3>
+              <p style="font-size:0.75rem;color:var(--text-muted)">Structural analysis of your CV</p>
+            </div>
+          </div>
+          <div class="stat-bar-row" id="cv-stats">
+            <!-- populated by JS -->
+          </div>
+          <p id="readability-note" style="margin-top:14px;font-size:0.83rem;color:var(--text-secondary);"></p>
+        </div>
+
+      </div><!-- /results-grid -->
+
+      <!-- Suggestions -->
+      <div class="suggestions-section">
+        <div class="suggestions-header">
+          <span style="font-size:1.2rem">💡</span>
+          <h2>AI Improvement Suggestions</h2>
+        </div>
+        <div id="suggestions-list">
+          <!-- populated by JS -->
+        </div>
+      </div>
+
+      <!-- Feedback -->
+      <div class="feedback-section" id="feedback-section">
+        <h3>Was this analysis helpful?</h3>
+        <p>Your feedback helps improve the system over time (saved as training data)</p>
+
+        <div class="feedback-btns">
+          <button class="btn-feedback positive" id="btn-positive" aria-label="Thumbs up — helpful">
+            👍 Helpful
+          </button>
+          <button class="btn-feedback negative" id="btn-negative" aria-label="Thumbs down — not helpful">
+            👎 Not helpful
+          </button>
+        </div>
+
+        <div class="feedback-comment-row" id="feedback-comment-row" style="display:none;">
+          <input type="text" id="feedback-comment" placeholder="Optional comment…" maxlength="200" aria-label="Feedback comment" />
+          <button class="btn-submit-feedback" id="btn-submit-feedback">Submit</button>
+        </div>
+
+        <div class="feedback-success" id="feedback-success">
+          ✅ Thank you! Feedback saved as training data.
+        </div>
+      </div>
+
+    </section><!-- /results-section -->
+
+  </div><!-- /container -->
+
+  <footer>
+    <p>Built with <a href="https://flask.palletsprojects.com/" target="_blank">Flask</a> · <a href="https://spacy.io/" target="_blank">spaCy</a> · <a href="https://scikit-learn.org/" target="_blank">scikit-learn</a> — for learning AI/ML concepts</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
